@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COMP1121 Midterm · 模拟答题器</title>
+<style>
+  :root{
+    --bg:#f5f7fb; --card:#ffffff; --ink:#0f172a; --muted:#64748b;
+    --line:#e2e8f0; --accent:#4f46e5; --accent2:#6366f1;
+    --green:#16a34a; --red:#dc2626; --amber:#d97706;
+    --shadow:0 12px 34px rgba(15,23,42,.08);
+    --shadow-sm:0 4px 14px rgba(15,23,42,.05);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:
+      radial-gradient(1100px 560px at 8% -8%, #e0e7ff 0%, transparent 62%),
+      radial-gradient(900px 480px at 108% 4%, #fce7f3 0%, transparent 58%),
+      var(--bg);
+    min-height:100vh;
+  }
+  button{font-family:inherit}
+  .hidden{display:none !important}
+  .topbar{
+    position:sticky; top:0; z-index:30;
+    background:rgba(245,247,251,.86);
+    backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    border-bottom:1px solid rgba(226,232,240,.9);
+  }
+  .topbar-inner{
+    max-width:1180px; margin:0 auto; padding:13px 24px;
+    display:flex; align-items:center; justify-content:space-between; gap:18px;
+  }
+  .brand{display:flex; align-items:center; gap:12px; min-width:0}
+  .logo{
+    width:40px; height:40px; border-radius:13px; flex:0 0 auto;
+    background:linear-gradient(135deg,#4f46e5,#8b5cf6);
+    color:#fff; display:grid; place-items:center; font-weight:800; font-size:13px;
+    box-shadow:0 7px 16px rgba(79,70,229,.28);
+  }
+  .brand-title{font-size:15px; font-weight:750; letter-spacing:-.01em; white-space:nowrap}
+  .brand-sub{font-size:12px; color:var(--muted); margin-top:2px; white-space:nowrap}
+  .head-right{display:flex; align-items:center; gap:10px; flex:0 0 auto}
+  .pill{
+    display:inline-flex; align-items:center; gap:7px;
+    padding:8px 12px; border-radius:99px; background:#fff;
+    border:1px solid var(--line); box-shadow:var(--shadow-sm);
+    font-size:13px; color:#334155; font-weight:600; white-space:nowrap;
+  }
+  .pill svg{width:15px; height:15px; opacity:.75}
+  .pill .mono{font-variant-numeric:tabular-nums; letter-spacing:.02em}
+  .app{
+    max-width:1180px; margin:0 auto; padding:24px;
+    display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:20px; align-items:start;
+  }
+  .quiz-card{
+    position:relative; background:var(--card); border:1px solid var(--line);
+    border-radius:24px; box-shadow:var(--shadow); padding:28px 30px 22px; overflow:hidden;
+    scroll-margin-top:84px;
+  }
+  .quiz-card::before{
+    content:""; position:absolute; inset:0 0 auto 0; height:5px;
+    background:linear-gradient(90deg,#4f46e5,#8b5cf6,#ec4899);
+  }
+  .qmeta{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+  .qnum{
+    display:inline-flex; align-items:center; gap:8px;
+    font-size:13px; font-weight:750; color:#3730a3;
+    background:#eef2ff; border:1px solid #e0e7ff; padding:6px 11px; border-radius:99px;
+  }
+  .qtype{font-size:12px; color:var(--muted); font-weight:600}
+  .qtext{
+    font-size:21px; line-height:1.55; font-weight:650; letter-spacing:-.012em;
+    margin:18px 0 22px; min-height:66px;
+  }
+  .options{display:flex; flex-direction:column; gap:11px}
+  .option{
+    display:flex; align-items:flex-start; gap:14px; width:100%; text-align:left;
+    background:#fbfcfe; border:1.5px solid var(--line); border-radius:15px;
+    padding:13px 16px; color:var(--ink); cursor:pointer;
+    transition:border-color .15s ease, background .15s ease, transform .15s ease, box-shadow .15s ease;
+  }
+  .option:hover{border-color:#c7d2fe; background:#f8faff; transform:translateY(-1px)}
+  .option:focus-visible{outline:3px solid rgba(79,70,229,.28); outline-offset:2px}
+  .option.selected{
+    border-color:var(--accent); background:#eef2ff;
+    box-shadow:0 0 0 3px rgba(79,70,229,.12);
+  }
+  .option-letter{
+    flex:0 0 30px; height:30px; border-radius:9px; display:grid; place-items:center;
+    background:#eef2f7; color:#475569; font-weight:800; font-size:13px;
+    transition:background .15s ease, color .15s ease;
+  }
+  .option.selected .option-letter{background:var(--accent); color:#fff}
+  .option-text{font-size:15.5px; line-height:1.5; padding-top:3px}
+  .qnav{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    margin-top:26px; padding-top:18px; border-top:1px dashed var(--line);
+  }
+  .nav-right{display:flex; align-items:center; gap:10px}
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    border-radius:12px; padding:11px 17px; font-size:14px; font-weight:700;
+    cursor:pointer; border:1px solid transparent; transition:transform .15s ease, box-shadow .15s ease, opacity .15s ease;
+    white-space:nowrap;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn:disabled{opacity:.38; cursor:not-allowed; transform:none; box-shadow:none}
+  .btn-ghost{background:#fff; border-color:var(--line); color:#334155}
+  .btn-ghost:hover:not(:disabled){border-color:#cbd5e1; background:#f8fafc}
+  .btn-primary{
+    background:linear-gradient(135deg,#4f46e5,#6366f1); color:#fff;
+    box-shadow:0 9px 20px rgba(79,70,229,.24);
+  }
+  .btn-primary:hover:not(:disabled){box-shadow:0 11px 24px rgba(79,70,229,.32)}
+  .btn-danger{background:#fff; color:#b91c1c; border-color:#fecaca}
+  .btn-danger:hover:not(:disabled){background:#fef2f2}
+  .kbd-hint{font-size:12px; color:var(--muted); margin-top:12px; line-height:1.6}
+  kbd{
+    display:inline-block; padding:1px 6px; border-radius:5px; border:1px solid #cbd5e1;
+    border-bottom-width:2px; background:#f8fafc; font-size:11px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; color:#475569;
+  }
+  .sidebar{position:sticky; top:88px; display:flex; flex-direction:column; gap:14px}
+  .panel{
+    background:var(--card); border:1px solid var(--line); border-radius:20px;
+    box-shadow:var(--shadow); padding:18px;
+  }
+  .panel-head{display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:2px}
+  .panel h3{margin:0; font-size:14px; letter-spacing:-.01em}
+  .panel .count{font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums}
+  .progress-track{height:8px; background:#eef2f7; border-radius:99px; overflow:hidden; margin-top:12px}
+  .progress-bar{
+    display:block; height:100%; width:0%;
+    background:linear-gradient(90deg,#4f46e5,#8b5cf6); border-radius:99px;
+    transition:width .3s ease;
+  }
+  .palette{display:grid; grid-template-columns:repeat(7,1fr); gap:7px; margin-top:14px}
+  .palette button{
+    aspect-ratio:1; border-radius:9px; border:1px solid var(--line);
+    background:#f8fafc; color:#475569; font-size:11.5px; font-weight:700;
+    cursor:pointer; padding:0; transition:all .12s ease;
+  }
+  .palette button:hover{border-color:#a5b4fc; background:#eef2ff}
+  .palette button.answered{background:#e0e7ff; border-color:#c7d2fe; color:#3730a3}
+  .palette button.current{
+    background:#4f46e5; border-color:#4f46e5; color:#fff;
+    outline:2px solid #c7d2fe; outline-offset:1px;
+  }
+  .legend{display:flex; flex-wrap:wrap; gap:10px 13px; margin-top:13px; font-size:11.5px; color:var(--muted)}
+  .legend span{display:inline-flex; align-items:center; gap:5px}
+  .dot{width:8px; height:8px; border-radius:3px; display:inline-block}
+  .dot.a{background:#e0e7ff; border:1px solid #c7d2fe}
+  .dot.c{background:#4f46e5}
+  .dot.u{background:#f8fafc; border:1px solid #cbd5e1}
+  .submit-panel .btn{width:100%}
+  .submit-note{font-size:11.5px; color:var(--muted); line-height:1.55; margin:10px 2px 0}
+  .modal-backdrop{
+    position:fixed; inset:0; z-index:100; background:rgba(15,23,42,.45);
+    backdrop-filter:blur(4px); display:grid; place-items:center; padding:20px;
+  }
+  .modal{
+    width:min(440px,100%); background:#fff; border-radius:22px; padding:24px;
+    box-shadow:0 30px 80px rgba(15,23,42,.3); animation:pop .18s ease-out;
+  }
+  @keyframes pop{from{transform:scale(.96); opacity:.5}to{transform:scale(1); opacity:1}}
+  .modal h3{margin:0 0 8px; font-size:19px}
+  .modal p{margin:0; color:var(--muted); line-height:1.6; font-size:14px}
+  .modal-actions{display:flex; gap:10px; justify-content:flex-end; margin-top:22px}
+  .result-wrap{max-width:1080px; margin:0 auto; padding:24px}
+  .result-hero{
+    background:var(--card); border:1px solid var(--line); border-radius:26px;
+    box-shadow:var(--shadow); padding:30px; display:flex; align-items:center; gap:34px;
+    position:relative; overflow:hidden;
+  }
+  .result-hero::before{
+    content:""; position:absolute; inset:0 0 auto 0; height:5px;
+    background:linear-gradient(90deg,#4f46e5,#8b5cf6,#ec4899);
+  }
+  .score-ring{
+    --p:0; width:172px; height:172px; flex:0 0 auto; border-radius:50%;
+    background:conic-gradient(#4f46e5 calc(var(--p) * 1%), #e2e8f0 0);
+    display:grid; place-items:center; position:relative;
+  }
+  .score-ring::before{content:""; position:absolute; inset:13px; border-radius:50%; background:#fff}
+  .score-inner{position:relative; text-align:center}
+  .score-inner strong{display:block; font-size:42px; line-height:1; letter-spacing:-.04em}
+  .score-inner span{display:block; margin-top:7px; font-size:12px; color:var(--muted); font-weight:650}
+  .hero-copy{flex:1 1 300px; min-width:0}
+  .hero-copy h1{margin:0; font-size:27px; letter-spacing:-.03em}
+  .hero-copy .sub{margin:7px 0 0; color:var(--muted); font-size:14px}
+  .stats{display:flex; flex-wrap:wrap; gap:10px; margin-top:18px}
+  .stat{
+    background:#f8fafc; border:1px solid var(--line); border-radius:14px;
+    padding:10px 14px; min-width:92px;
+  }
+  .stat b{display:block; font-size:19px; letter-spacing:-.02em}
+  .stat span{font-size:11.5px; color:var(--muted); font-weight:600}
+  .stat.good b{color:var(--green)} .stat.bad b{color:var(--red)} .stat.warn b{color:var(--amber)}
+  .result-actions{display:flex; gap:10px; margin-left:auto; align-self:flex-start; flex-wrap:wrap}
+  .grid-2{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; margin-top:18px}
+  .section{
+    background:var(--card); border:1px solid var(--line); border-radius:22px;
+    box-shadow:var(--shadow); padding:22px; scroll-margin-top:84px;
+  }
+  .section-head{display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:16px}
+  .section-head h2{margin:0; font-size:16px; letter-spacing:-.01em}
+  .section-head .muted{font-size:12px; color:var(--muted)}
+  .chapter-row{display:grid; grid-template-columns:72px 1fr 52px; align-items:center; gap:12px; margin:11px 0}
+  .chapter-row .label{font-size:12.5px; color:#475569; font-weight:650}
+  .chapter-row .track{height:9px; background:#eef2f7; border-radius:99px; overflow:hidden}
+  .chapter-row .fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#4f46e5,#8b5cf6)}
+  .chapter-row .val{font-size:12px; color:var(--muted); text-align:right; font-variant-numeric:tabular-nums}
+  .review-toolbar{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px}
+  .filter-btn{
+    border:1px solid var(--line); background:#fff; color:#475569;
+    border-radius:99px; padding:8px 13px; font-size:12.5px; font-weight:700; cursor:pointer;
+  }
+  .filter-btn.active{background:#4f46e5; border-color:#4f46e5; color:#fff}
+  .review-list{display:flex; flex-direction:column; gap:13px}
+  .review-card{
+    border:1px solid var(--line); border-radius:17px; padding:18px 18px 16px;
+    background:#fff; border-left:4px solid var(--line);
+  }
+  .review-card.correct{border-left-color:var(--green)}
+  .review-card.wrong{border-left-color:var(--red)}
+  .review-card.unanswered{border-left-color:var(--amber)}
+  .review-top{display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin-bottom:9px}
+  .review-no{font-size:12px; font-weight:800; color:#3730a3; background:#eef2ff; padding:4px 9px; border-radius:8px}
+  .badge{font-size:11px; font-weight:750; padding:4px 8px; border-radius:99px}
+  .badge.ok{background:#dcfce7; color:#166534}
+  .badge.no{background:#fee2e2; color:#991b1b}
+  .badge.skip{background:#fef3c7; color:#92400e}
+  .review-q{font-size:15.5px; line-height:1.55; font-weight:650; margin:0 0 12px}
+  .review-options{display:flex; flex-direction:column; gap:7px}
+  .review-option{
+    display:flex; align-items:flex-start; gap:10px; padding:8px 11px; border-radius:10px;
+    border:1px solid transparent; font-size:13.5px; line-height:1.45; color:#475569;
+  }
+  .review-option .l{font-weight:800; flex:0 0 18px}
+  .review-option.correct{background:#f0fdf4; border-color:#bbf7d0; color:#166534}
+  .review-option.wrong{background:#fef2f2; border-color:#fecaca; color:#991b1b}
+  .review-option .tag{margin-left:auto; font-size:10.5px; font-weight:750; white-space:nowrap; padding-top:2px}
+  .review-foot{display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; color:var(--muted); margin-top:11px}
+  .review-foot b{color:#334155}
+  .empty{text-align:center; padding:34px 10px; color:var(--muted); font-size:14px}
+  @media(max-width:900px){
+    .app{grid-template-columns:1fr; padding:16px}
+    .sidebar{position:static; order:2}
+    .quiz-card{padding:22px 18px 18px}
+    .qtext{font-size:18.5px}
+    .topbar-inner{padding:11px 16px}
+    .brand-sub{display:none}
+    .palette{grid-template-columns:repeat(14,1fr)}
+    .result-wrap{padding:16px}
+    .result-hero{flex-direction:row; flex-wrap:wrap; align-items:center; gap:22px; padding:24px}
+    .result-actions{margin-left:0; width:100%}
+    .grid-2{grid-template-columns:1fr}
+  }
+  @media(max-width:520px){
+    .qnav{flex-wrap:wrap}
+    .nav-right{width:100%}
+    .nav-right .btn{flex:1}
+    .pill{padding:7px 10px; font-size:12px}
+    .head-right .pill:first-child{display:none}
+    .palette{grid-template-columns:repeat(10,1fr)}
+    .result-hero{flex-direction:column; align-items:flex-start}
+  }
+  @media print{
+    .topbar,.sidebar,.result-actions,.review-toolbar{display:none !important}
+    body{background:#fff}
+    .result-wrap{padding:0}
+    .result-hero,.section{box-shadow:none; border-color:#ddd}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="logo">1121</div>
+      <div>
+        <div class="brand-title">COMP1121 Midterm · 模拟答题器</div>
+        <div class="brand-sub">70 题 · 题目与选项已随机打乱</div>
+      </div>
+    </div>
+    <div class="head-right">
+      <div class="pill" id="answeredPill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span>已答 <span class="mono" id="answeredTop">0</span>/70</span>
+      </div>
+      <div class="pill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <span class="mono" id="timer">00:00</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="quizView" class="app">
+  <section class="quiz-card" id="quizCard">
+    <div class="qmeta">
+      <span class="qnum" id="qNum">第 1 题</span>
+      <span class="qtype">单选题 · 70 题</span>
+    </div>
+    <h2 class="qtext" id="qText"></h2>
+    <div class="options" id="options" role="group" aria-label="选项"></div>
+    <div class="qnav">
+      <button type="button" class="btn btn-ghost" id="prevBtn">← 上一题</button>
+      <div class="nav-right">
+        <button type="button" class="btn btn-primary" id="nextBtn">下一题 →</button>
+      </div>
+    </div>
+    <div class="kbd-hint">快捷键：<kbd>A</kbd>–<kbd>D</kbd> 或 <kbd>1</kbd>–<kbd>4</kbd> 选择，<kbd>←</kbd> <kbd>→</kbd> 切题</div>
+  </section>
+
+  <aside class="sidebar">
+    <div class="panel">
+      <div class="panel-head">
+        <h3>答题卡</h3>
+        <span class="count" id="progressText">0 / 70</span>
+      </div>
+      <div class="progress-track"><span class="progress-bar" id="progressBar"></span></div>
+      <div class="palette" id="palette" aria-label="题目导航"></div>
+      <div class="legend">
+        <span><i class="dot a"></i>已答</span>
+        <span><i class="dot c"></i>当前</span>
+        <span><i class="dot u"></i>未答</span>
+      </div>
+    </div>
+    <div class="panel submit-panel">
+      <button type="button" class="btn btn-primary" id="submitBtn">提交答卷</button>
+      <p class="submit-note">提交后会显示分数、章节正确率和错题回顾。答案会保存在本机，刷新页面不会丢。</p>
+    </div>
+  </aside>
+</main>
+
+<section id="resultView" class="result-wrap hidden">
+  <div class="result-hero">
+    <div class="score-ring" id="scoreRing">
+      <div class="score-inner">
+        <strong id="scorePct">0%</strong>
+        <span id="scoreFraction">0 / 70</span>
+      </div>
+    </div>
+    <div class="hero-copy">
+      <h1 id="gradeTitle">成绩</h1>
+      <p class="sub" id="gradeSub"></p>
+      <div class="stats">
+        <div class="stat good"><b id="statCorrect">0</b><span>答对</span></div>
+        <div class="stat bad"><b id="statWrong">0</b><span>答错</span></div>
+        <div class="stat warn"><b id="statSkip">0</b><span>未答</span></div>
+        <div class="stat"><b id="statTime">00:00</b><span>用时</span></div>
+      </div>
+    </div>
+    <div class="result-actions">
+      <button type="button" class="btn btn-ghost" id="redoBtn">重新做一遍</button>
+      <button type="button" class="btn btn-primary" id="reviewTopBtn">查看错题</button>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="section">
+      <div class="section-head">
+        <h2>章节正确率</h2>
+        <span class="muted">按原题库章节统计</span>
+      </div>
+      <div id="chapterStats"></div>
+    </div>
+    <div class="section">
+      <div class="section-head">
+        <h2>复盘建议</h2>
+        <span class="muted">提交后生成</span>
+      </div>
+      <div id="gradeNote" style="font-size:13.5px;line-height:1.75;color:#475569"></div>
+    </div>
+  </div>
+
+  <div class="section" style="margin-top:18px" id="reviewSection">
+    <div class="section-head">
+      <h2>逐题回顾</h2>
+      <span class="muted">绿色为正确答案，红色为你的错选</span>
+    </div>
+    <div class="review-toolbar" id="reviewToolbar">
+      <button type="button" class="filter-btn" data-filter="wrong">错题 <span id="fWrong">0</span></button>
+      <button type="button" class="filter-btn" data-filter="unanswered">未答 <span id="fSkip">0</span></button>
+      <button type="button" class="filter-btn" data-filter="all">全部 70</button>
+    </div>
+    <div class="review-list" id="reviewList"></div>
+  </div>
+</section>
+
+<div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <h3 id="modalTitle">提交答卷？</h3>
+    <p id="modalText"></p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" id="cancelSubmit">继续答题</button>
+      <button type="button" class="btn btn-primary" id="confirmSubmit">确认提交</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [{"q":"According to the Nyquist Sampling Theorem, what sampling rate is required to accurately digitize an analog signal?","o":["Half of the maximum amplitude","Four times the average frequency","At least twice the highest frequency of the signal","Equal to the highest frequency of the signal"],"c":"4"},{"q":"Embedded computers operating within vehicles, appliances, and industrial equipment to sense, locate, and communicate form the basis of:","o":["Supercomputing grids","Quantum networks","The Internet of Things (IoT)","Cloud desktop services"],"c":"1"},{"q":"Which battery-backed microchip technology on the motherboard retains a computer's system setup parameters and real-time clock setting when powered off?","o":["SRAM","DRAM","EEPROM","CMOS"],"c":"7"},{"q":"Applications written specifically for a particular operating system and installed directly onto a mobile device or desktop computer are called:","o":["Portable apps","Cloud shortcuts","Native apps","Web apps"],"c":"4"},{"q":"What security feature is indicated by the presence of 'https' and a padlock icon in a web browser's address bar?","o":["Open source hosting","Active cookie tracking","Automatic virus removal","Encrypted communication via SSL/TLS"],"c":"2"},{"q":"Which enterprise storage configuration duplicates data simultaneously across two hard drives (RAID Level 1) to ensure data redundancy?","o":["Mirroring","Parity mapping","Spanning","Striping"],"c":"7"},{"q":"What type of mouse sensor technology uses tiny cameras and light reflection to detect mouse movement across a surface without moving parts?","o":["Optical / Laser mouse","Mechanical roller ball","Magnetic coil","Acoustic transducer"],"c":"6"},{"q":"Software that is copyrighted and provided free of charge for a trial period, requiring payment for continued use beyond that period, is classified as:","o":["Open-source software","Public domain software","Freeware","Shareware"],"c":"4"},{"q":"What is the main purpose of an Acceptable Use Policy (AUP) in an organization or university?","o":["To specify guidelines, acceptable behaviors, and repercussions for technology resource usage","To eliminate e-waste disposal costs","To configure router passwords automatically","To encrypt internal hard drives"],"c":"1"},{"q":"An applied science that specifies the design and arrangement of equipment to optimize human safety, comfort, and efficiency while reducing repetitive strain injuries (RSI) is:","o":["Cybernetics","Telematics","Ergonomics","Biometrics"],"c":"3"},{"q":"Short-range wireless communications technology used by smartphones for contactless payments and reading electronic tags within a few centimeters is:","o":["Wi-Fi Direct","Infrared (IrDA)","Near Field Communication (NFC)","RFID"],"c":"6"},{"q":"Which core protocol suite governs how data is broken into packets and routed across the Internet?","o":["DNS / DHCP","FTP / SMTP","TCP / IP","HTTP / HTML"],"c":"2"},{"q":"What software feature isolates an infected file in a designated secure area of the disk to prevent it from infecting other files?","o":["Defragmentation","Sandboxing","Spooling","Quarantine"],"c":"4"},{"q":"The magnetic hard disk recording technique that aligns magnetic particles vertically to the platter surface to achieve higher storage density is:","o":["Perpendicular recording","Longitudinal recording","Helical scan","Transverse recording"],"c":"7"},{"q":"First-generation computers such as ENIAC and UNIVAC relied on which technology to control the flow of electrons?","o":["Vacuum tubes","Microprocessors","Transistors","Integrated circuits"],"c":"1"},{"q":"Which authentication method combines a user password with a temporary verification code sent to the user's mobile device?","o":["Two-Factor Authentication (2FA)","Single-Factor Authentication (SFA)","Biometric bypass","Passphrase hashing"],"c":"5"},{"q":"What type of volatile memory temporarily holds data and program instructions currently being actively processed by the CPU?","o":["CMOS","RAM","Flash Memory","ROM"],"c":"3"},{"q":"What is the primary role of a Domain Name System (DNS) server on the Internet?","o":["To store user passwords securely","To measure connection bandwidth","To translate human-readable domain names into numerical IP addresses","To encrypt email transmissions end-to-end"],"c":"2"},{"q":"Which computer architecture utilizes separate memory modules and independent bus systems for instructions and data to enable simultaneous access?","o":["RISC Architecture","Turing Architecture","Harvard Architecture","Von Neumann Architecture"],"c":"3"},{"q":"Which data transfer method allows high-speed I/O devices to transfer data directly to and from main memory without continuous CPU intervention?","o":["Direct Memory Access (DMA)","Interrupt Polling","Programmed I/O","Polling I/O"],"c":"3"},{"q":"What ethical theory posits that an action is morally right if it produces the maximum net increase in total good for all affected parties?","o":["Act Utilitarianism","Social Contract Theory","Kantianism","Virtue Ethics"],"c":"5"},{"q":"What is the fundamental principle of 'Net Neutrality'?","o":["Websites must be hosted on public domain servers","Browsers must block all advertisements by default","ISPs must treat all Internet data and websites equally without discrimination or differential charging","All Internet users must pay a flat tax rate"],"c":"2"},{"q":"In machine learning and computer vision, assigning a label to an input image (e.g., identifying whether an image depicts a cat or a dog) is known as:","o":["Motion capture","Vectorizing","Image classification","Frame rendering"],"c":"4"},{"q":"Which CPU component performs arithmetic calculations (addition, subtraction) and logical comparisons (equal to, greater than)?","o":["Bus Interface","System Clock","Arithmetic Logic Unit (ALU)","Control Unit (CU)"],"c":"3"},{"q":"Which psychological manipulation attack attempts to trick individuals into divulging confidential information through techniques like deceptive emails or impersonation?","o":["Buffer Overflow","Port Scanning","Social Engineering","IP Spoofing"],"c":"5"},{"q":"Approximately how many bytes are contained in one Terabyte (TB)?","o":["1 quadrillion bytes","1 trillion bytes","1 billion bytes","1 million bytes"],"c":"7"},{"q":"A dedicated, high-speed special-purpose network that connects storage devices directly with enterprise servers using fiber-optic cables is a:","o":["Local Area Network (LAN)","Virtual Private Network (VPN)","Network Attached Storage (NAS)","Storage Area Network (SAN)"],"c":"7"},{"q":"In a URL, such as 'https://www.cengage.com/student/index.html', what does 'https' represent?","o":["Protocol","Webpage file name","Domain name","Pathname"],"c":"2"},{"q":"In the barcode check digit algorithm (EAN-13), after summing the even-positioned digits (multiplied by 3) and odd-positioned digits to get total X, how is the check digit calculated?","o":["10 minus (X mod 3)","X mod 10","Smallest multiple of 10 greater than or equal to X minus X (Y - X)","X divided by 3"],"c":"1"},{"q":"What term refers to acquiring current knowledge and understanding of computers, mobile devices, the web, and related technologies?","o":["Digital detox","Convergence","Digital inclusion","Digital literacy"],"c":"1"},{"q":"Which assistive technology converts on-screen text and graphics into spoken audio descriptions for visually impaired users?","o":["Optical mark reader","Audio equalizer","Screen reader","Graphic organizer"],"c":"1"},{"q":"The standard measurement unit for visible light intensity (screen brightness) produced by a display monitor is the:","o":["DPI","Hertz","Nit (or candela per square meter)","Pixel"],"c":"6"},{"q":"Which term describes the increasing integration of technological capabilities into a growing number of previously unrelated devices (e.g., smartphones handling email, gaming, and photography)?","o":["Virtualization","Doxxing","Convergence","Telematics"],"c":"1"},{"q":"Keys labeled F1 through F12 on a standard keyboard that are programmed to execute specific system or app commands are called:","o":["Function keys","Toggle keys","Modifier keys","Navigation keys"],"c":"6"},{"q":"An attack intended to flood a target server with overwhelming network traffic so that it cannot serve legitimate users is a:","o":["Man-in-the-middle attack","Phishing scam","Backdoor attack","Denial of Service (DoS) / DDoS attack"],"c":"5"},{"q":"In a relational database table, what term represents a single row of data containing related fields about a specific entity?","o":["Record","Data type","Field","Attribute"],"c":"4"},{"q":"Which criteria framework is used to evaluate web content based on Credibility, Accuracy, Reasonableness, and Support?","o":["CARS Checklist","IEEE Standard","Turing Checklist","W3C Rulebook"],"c":"2"},{"q":"What challenge-response test uses distorted text images to verify that an online request is being made by a human rather than an automated computer bot?","o":["Biometric Scan","Digital Signature","Hash Function","CAPTCHA"],"c":"5"},{"q":"What display technology utilizes organic molecules that light up individually when electric current is applied, requiring no external backlight?","o":["Plasma","LCD","LED-backlit LCD","OLED"],"c":"6"},{"q":"Which adaptive input technology allows users with severe physical paralysis to operate a computer cursor using a mouth tube through inhalation and exhalation?","o":["Foot mouse","Eye gaze pointer","Refreshable Braille display","Sip-and-puff (SNP) technology"],"c":"6"},{"q":"In memory management, what unique numerical identifier is assigned to each individual byte location in RAM?","o":["Register code","Track number","Memory address","Sector ID"],"c":"7"},{"q":"Which optical reading technology reads hand-drawn marks, such as small filled-in circles on standardized exam answer sheets?","o":["Barcode Scanning","Magnetic Ink Character Recognition (MICR)","Optical Character Recognition (OCR)","Optical Mark Recognition (OMR)"],"c":"6"},{"q":"What type of card contains an integrated microchip circuit embedded within it to store and process data securely (e.g., modern credit cards)?","o":["Smart card (chip card)","Punch card","Optical card","Magnetic stripe card"],"c":"7"},{"q":"What framework of access control technologies is used by copyright holders to prevent unauthorized copying, modification, or distribution of digital software and content?","o":["Creative Commons (CC)","Public Domain License","Digital Rights Management (DRM)","Open Source Initiative (OSI)"],"c":"4"},{"q":"How many bits are used in an IPv4 address compared to an IPv6 address?","o":["64 bits vs 128 bits","32 bits vs 128 bits","32 bits vs 64 bits","16 bits vs 64 bits"],"c":"2"},{"q":"What security technology creates a private, encrypted tunnel across a public network to allow remote users to connect securely to a private company network?","o":["Proxy Firewall","Media Access Control (MAC)","Virtual Private Network (VPN)","Domain Name System (DNS)"],"c":"5"},{"q":"The four basic steps of the CPU machine cycle, in correct sequence, are:","o":["Decode, Fetch, Execute, Store","Fetch, Execute, Decode, Store","Fetch, Decode, Execute, Store","Execute, Store, Fetch, Decode"],"c":"3"},{"q":"A network of compromised computers ('zombies') remotely controlled by a perpetrator to execute coordinated attacks (e.g., sending spam or DDoS) is a:","o":["Firewall grid","Honeypot","Botnet","Rootkit"],"c":"5"},{"q":"Which U.S. privacy law protects the privacy of medical records and personal health information against wrongful disclosure?","o":["FACTA","COPPA","HIPAA","DMCA"],"c":"5"},{"q":"What small, high-speed storage locations reside directly inside the processor chip to temporarily hold instructions and immediate data?","o":["Solid-State Drives","Registers","CMOS Battery","Optical Discs"],"c":"3"},{"q":"A technology that overlays digital information and graphics onto real-world physical objects in real-time is called:","o":["Telepresence","Batch Processing","Augmented Reality (AR)","Virtual Reality (VR)"],"c":"4"},{"q":"In cloud computing architecture, the user-facing interface consisting of hardware, web browsers, and apps is called the:","o":["Hypervisor","Middleware","Back end","Front end"],"c":"7"},{"q":"A two-dimensional bar code that stores information both vertically and horizontally in a square graphic pattern is a:","o":["PDF417 code","QR code","UPC code","Matrix code"],"c":"6"},{"q":"Which voluntary government program helps organizations and individuals identify energy-efficient computers and consumer devices?","o":["EcoTech Standard","ENERGY STAR","Green Cloud","Sustainable IT"],"c":"1"},{"q":"Unprocessed items such as text, numbers, images, audio, and video entered into a computer are defined as:","o":["Commands","Information","Output","Data"],"c":"6"},{"q":"Digital graphics composed of mathematical formulas defining shapes, lines, and curves that scale smoothly without losing clarity are:","o":["Raster graphics","JPEG photos","Bitmap graphics","Vector graphics"],"c":"4"},{"q":"The practice of transforming a smartphone or tablet into a portable access point to share its cellular Internet access with other devices is called:","o":["Spooling","Phishing","Tethering","Porting"],"c":"2"},{"q":"Which chip on the motherboard contains non-volatile startup instructions such as the system BIOS / firmware?","o":["SRAM","VRAM","DRAM","ROM"],"c":"3"},{"q":"An electrical disturbance characterized by a prolonged drop in voltage lasting minutes or hours is known as a:","o":["Surge","Brownout","Spike","Blackout"],"c":"3"},{"q":"Which law in the United States requires public schools to acquire funding or purchase adaptive technologies for students with disabilities?","o":["COPPA","PATRIOT Act","IDEA (Individuals with Disabilities Education Act)","ADA (Americans with Disabilities Act)"],"c":"1"},{"q":"Small text files created by a web server and stored on a user's computer to retain preferences or shopping cart contents are known as:","o":["Cookies","Applets","Spiders","Proxies"],"c":"2"},{"q":"What is the process of logically dividing a physical disk platter into concentric circles called tracks and wedge-shaped arcs called sectors?","o":["Defragmentation","Mirroring","Formatting","Partitioning"],"c":"7"},{"q":"What term describes a period of time during which an individual intentionally refrains from using technological devices to reduce stress and eye strain?","o":["Digital footprint","Cyber pause","Digital detox","System audit"],"c":"5"},{"q":"What is the primary operational advantage of a Solid-State Drive (SSD) over a traditional Magnetic Hard Disk Drive (HDD)?","o":["Mechanical spinning platters for security","Unlimited write cycles without degradation","Lower cost per gigabyte","Faster read/write access speeds and greater physical durability"],"c":"3"},{"q":"An attacker who breaches computer systems specifically to disrupt a nation's critical infrastructure (such as power grids or transport) to cause panic is a:","o":["Cyber extortionist","Cyberterrorist","Hacktivist","Script kiddie"],"c":"5"},{"q":"What type of security threat encrypts a victim's files or locks their system, demanding payment before access is restored?","o":["Rootkit","Ransomware","Adware","Spyware"],"c":"4"},{"q":"What networking project, launched by the U.S. Department of Defense in the late 1950s/1960s, served as the precursor to the modern Internet?","o":["ARPANET","ETHERNET","BITNET","NSFNET"],"c":"2"},{"q":"The gap between individuals with access to technology and digital resources and those without is known as:","o":["Digital divide","Bandwidth cap","Access control barrier","Net neutrality gap"],"c":"1"},{"q":"Which non-impact printing technology creates high-resolution images by deflecting a low-powered laser beam onto a drum to attract powdered toner?","o":["Thermal printer","Dot-matrix printer","Inkjet printer","Laser printer"],"c":"6"},{"q":"What is the fundamental operational difference between RAM (memory) and secondary storage (e.g., SSD/HDD)?","o":["RAM has greater capacity than storage","RAM is non-volatile; storage is volatile","Storage is faster than RAM","RAM is volatile and temporary; storage is non-volatile and permanent"],"c":"7"}];
+const KEY = "CCDCDAADACCCDAAABCCAACCCCBDACDCCCADAADDDCDACBCCCCBCDBBDDCDBCACCDBBAADD";
+const STORAGE_KEY = "comp1121_quiz_v1";
+const LETTERS = ["A","B","C","D"];
+
+let state = {
+  answers: {},
+  current: 0,
+  startedAt: null,
+  submittedAt: null
+};
+let timerId = null;
+let reviewFilter = "wrong";
+let reviewDefaultFilter = "wrong";
+let paletteBuilt = false;
+
+function storageGet() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); }
+  catch (e) { return null; }
+}
+function storageSet() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  catch (e) {}
+}
+function storageClear() {
+  try { localStorage.removeItem(STORAGE_KEY); }
+  catch (e) {}
+}
+
+function loadState() {
+  const saved = storageGet();
+  if (!saved || typeof saved !== "object") return;
+  state.answers = (saved.answers && typeof saved.answers === "object") ? saved.answers : {};
+  state.current = Number.isInteger(saved.current) ? saved.current : 0;
+  state.startedAt = Number.isFinite(saved.startedAt) ? saved.startedAt : null;
+  state.submittedAt = Number.isFinite(saved.submittedAt) ? saved.submittedAt : null;
+  if (state.current < 0 || state.current >= QUESTIONS.length) state.current = 0;
+  Object.keys(state.answers).forEach(k => {
+    const i = Number(k);
+    if (!Number.isInteger(i) || i < 0 || i >= QUESTIONS.length || !LETTERS.includes(state.answers[k])) {
+      delete state.answers[k];
+    }
+  });
+}
+
+function formatTime(ms) {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const mm = String(m).padStart(2, "0");
+  const ss = String(s).padStart(2, "0");
+  return h > 0 ? h + ":" + mm + ":" + ss : mm + ":" + ss;
+}
+
+function tickTimer() {
+  const el = document.getElementById("timer");
+  if (!el) return;
+  if (!state.startedAt) { el.textContent = "00:00"; return; }
+  const end = state.submittedAt || Date.now();
+  el.textContent = formatTime(end - state.startedAt);
+}
+
+function startTimer() {
+  clearInterval(timerId);
+  tickTimer();
+  if (!state.submittedAt) timerId = setInterval(tickTimer, 1000);
+}
+
+function ensureStarted() {
+  if (state.startedAt || state.submittedAt) return;
+  state.startedAt = Date.now();
+  storageSet();
+  startTimer();
+}
+
+function answeredCount() {
+  return Object.keys(state.answers).length;
+}
+
+function buildPalette() {
+  const palette = document.getElementById("palette");
+  palette.innerHTML = "";
+  for (let i = 0; i < QUESTIONS.length; i++) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = String(i + 1);
+    b.title = "第 " + (i + 1) + " 题";
+    b.addEventListener("click", () => goTo(i));
+    palette.appendChild(b);
+  }
+  paletteBuilt = true;
+}
+
+function updateProgress() {
+  const n = answeredCount();
+  document.getElementById("answeredTop").textContent = n;
+  document.getElementById("progressText").textContent = n + " / " + QUESTIONS.length;
+  document.getElementById("progressBar").style.width = (n / QUESTIONS.length * 100) + "%";
+  const palette = document.getElementById("palette");
+  if (palette) {
+    Array.from(palette.children).forEach((b, i) => {
+      b.classList.toggle("answered", Boolean(state.answers[i]));
+      b.classList.toggle("current", i === state.current);
+    });
+  }
+}
+
+function renderQuestion() {
+  const q = QUESTIONS[state.current];
+  document.getElementById("qNum").textContent = "第 " + (state.current + 1) + " 题";
+  document.getElementById("qText").textContent = q.q;
+
+  const box = document.getElementById("options");
+  box.innerHTML = "";
+  LETTERS.forEach((letter, idx) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "option" + (state.answers[state.current] === letter ? " selected" : "");
+    btn.setAttribute("aria-pressed", state.answers[state.current] === letter ? "true" : "false");
+
+    const badge = document.createElement("span");
+    badge.className = "option-letter";
+    badge.textContent = letter;
+
+    const text = document.createElement("span");
+    text.className = "option-text";
+    text.textContent = q.o[idx];
+
+    btn.appendChild(badge);
+    btn.appendChild(text);
+    btn.addEventListener("click", () => selectAnswer(letter));
+    box.appendChild(btn);
+  });
+
+  document.getElementById("prevBtn").disabled = state.current === 0;
+  const nextBtn = document.getElementById("nextBtn");
+  if (state.current === QUESTIONS.length - 1) {
+    nextBtn.textContent = "提交答卷";
+  } else {
+    nextBtn.textContent = "下一题 →";
+  }
+  updateProgress();
+}
+
+function selectAnswer(letter) {
+  if (state.submittedAt) return;
+  ensureStarted();
+  state.answers[state.current] = letter;
+  storageSet();
+  renderQuestion();
+}
+
+function goTo(i) {
+  if (i < 0 || i >= QUESTIONS.length) return;
+  ensureStarted();
+  state.current = i;
+  storageSet();
+  renderQuestion();
+  if (window.innerWidth < 900) {
+    document.getElementById("quizCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+function openConfirm(text) {
+  document.getElementById("modalText").textContent = text;
+  document.getElementById("confirmModal").classList.remove("hidden");
+}
+function closeConfirm() {
+  document.getElementById("confirmModal").classList.add("hidden");
+}
+
+function requestSubmit() {
+  if (state.submittedAt) return;
+  ensureStarted();
+  const missing = QUESTIONS.length - answeredCount();
+  const text = missing > 0
+    ? "还有 " + missing + " 题未作答。确定现在提交吗？提交后不能修改答案。"
+    : "70 题已全部作答。确定提交吗？提交后不能修改答案。";
+  openConfirm(text);
+}
+
+function submitExam() {
+  closeConfirm();
+  state.submittedAt = Date.now();
+  storageSet();
+  clearInterval(timerId);
+  showResults();
+}
+
+function showResults() {
+  document.getElementById("quizView").classList.add("hidden");
+  const result = document.getElementById("resultView");
+  result.classList.remove("hidden");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+
+  let correct = 0, wrong = 0, unanswered = 0;
+  QUESTIONS.forEach((q, i) => {
+    const a = state.answers[i];
+    if (!a) unanswered++;
+    else if (a === KEY[i]) correct++;
+    else wrong++;
+  });
+  const pct = Math.round(correct / QUESTIONS.length * 100);
+  const elapsed = state.startedAt ? ((state.submittedAt || Date.now()) - state.startedAt) : 0;
+
+  const ring = document.getElementById("scoreRing");
+  ring.style.setProperty("--p", String(pct));
+  document.getElementById("scorePct").textContent = pct + "%";
+  document.getElementById("scoreFraction").textContent = correct + " / " + QUESTIONS.length;
+  document.getElementById("statCorrect").textContent = correct;
+  document.getElementById("statWrong").textContent = wrong;
+  document.getElementById("statSkip").textContent = unanswered;
+  document.getElementById("statTime").textContent = formatTime(elapsed);
+
+  let title = "继续加油";
+  let sub = "把错题过一遍，再重新做一次。";
+  if (pct >= 90) { title = "优秀"; sub = "掌握得很稳，保持状态。"; }
+  else if (pct >= 80) { title = "良好"; sub = "基础扎实，重点看几道错题即可。"; }
+  else if (pct >= 70) { title = "中等"; sub = "大部分概念已掌握，建议按章节补弱项。"; }
+  else if (pct >= 60) { title = "及格"; sub = "建议把错题对应的章节内容重新过一遍。"; }
+  document.getElementById("gradeTitle").textContent = title;
+  document.getElementById("gradeSub").textContent = sub;
+
+  const note = document.getElementById("gradeNote");
+  note.innerHTML =
+    "<p style='margin:0 0 8px'><b>得分：</b>" + correct + " / " + QUESTIONS.length + "（" + pct + "%）</p>" +
+    "<p style='margin:0 0 8px'><b>用时：</b>" + formatTime(elapsed) + "</p>" +
+    "<p style='margin:0'><b>建议：</b>" +
+    (pct >= 80 ? "保持节奏，重点复盘错题原因，避免同类概念混淆。" :
+     pct >= 60 ? "先看错题解析，再对照章节正确率，优先补正确率最低的两章。" :
+     "建议按章节重新阅读讲义，再做一遍整套题；错题不要只记答案，要理解概念。") +
+    "</p>";
+
+  // chapter stats
+  const chapterStats = document.getElementById("chapterStats");
+  chapterStats.innerHTML = "";
+  for (let c = 1; c <= 7; c++) {
+    const idxs = [];
+    QUESTIONS.forEach((q, i) => { if (String(q.c) === String(c)) idxs.push(i); });
+    const chCorrect = idxs.filter(i => state.answers[i] === KEY[i]).length;
+    const p = idxs.length ? Math.round(chCorrect / idxs.length * 100) : 0;
+    const row = document.createElement("div");
+    row.className = "chapter-row";
+    row.innerHTML =
+      '<span class="label">Chapter ' + c + '</span>' +
+      '<span class="track"><span class="fill" style="width:' + p + '%"></span></span>' +
+      '<span class="val">' + chCorrect + '/' + idxs.length + '</span>';
+    chapterStats.appendChild(row);
+  }
+
+  document.getElementById("fWrong").textContent = wrong;
+  document.getElementById("fSkip").textContent = unanswered;
+  reviewDefaultFilter = wrong > 0 ? "wrong" : (unanswered > 0 ? "unanswered" : "all");
+  document.getElementById("reviewTopBtn").textContent =
+    wrong > 0 ? "查看错题" : (unanswered > 0 ? "查看未答" : "查看全部");
+  setFilter(reviewDefaultFilter);
+  startTimer();
+}
+
+function setFilter(filter) {
+  reviewFilter = filter;
+  document.querySelectorAll(".filter-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.filter === filter);
+  });
+  renderReview();
+}
+
+function renderReview() {
+  const list = document.getElementById("reviewList");
+  list.innerHTML = "";
+  const items = [];
+  QUESTIONS.forEach((q, i) => {
+    const a = state.answers[i];
+    const ok = a === KEY[i];
+    if (reviewFilter === "wrong" && (!a || ok)) return;
+    if (reviewFilter === "unanswered" && a) return;
+    items.push({ q, i, a, ok });
+  });
+
+  if (items.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = reviewFilter === "wrong" ? "没有错题，全部答对 🎉" :
+      (reviewFilter === "unanswered" ? "没有未作答的题目。" : "暂无题目。");
+    list.appendChild(empty);
+    return;
+  }
+
+  items.forEach(({ q, i, a, ok }) => {
+    const card = document.createElement("article");
+    card.className = "review-card " + (!a ? "unanswered" : (ok ? "correct" : "wrong"));
+
+    const top = document.createElement("div");
+    top.className = "review-top";
+    const no = document.createElement("span");
+    no.className = "review-no";
+    no.textContent = "Q" + (i + 1);
+    top.appendChild(no);
+    const badge = document.createElement("span");
+    badge.className = "badge " + (!a ? "skip" : (ok ? "ok" : "no"));
+    badge.textContent = !a ? "未作答" : (ok ? "正确" : "错误");
+    top.appendChild(badge);
+
+    const h = document.createElement("p");
+    h.className = "review-q";
+    h.textContent = q.q;
+
+    const opts = document.createElement("div");
+    opts.className = "review-options";
+    LETTERS.forEach((letter, idx) => {
+      const row = document.createElement("div");
+      row.className = "review-option";
+      if (letter === KEY[i]) row.classList.add("correct");
+      if (a && a === letter && letter !== KEY[i]) row.classList.add("wrong");
+      const l = document.createElement("span");
+      l.className = "l";
+      l.textContent = letter;
+      const t = document.createElement("span");
+      t.textContent = q.o[idx];
+      row.appendChild(l);
+      row.appendChild(t);
+      if (letter === KEY[i]) {
+        const tag = document.createElement("span");
+        tag.className = "tag";
+        tag.textContent = "正确答案";
+        row.appendChild(tag);
+      } else if (a && a === letter) {
+        const tag = document.createElement("span");
+        tag.className = "tag";
+        tag.textContent = "你的选择";
+        row.appendChild(tag);
+      }
+      opts.appendChild(row);
+    });
+
+    const foot = document.createElement("div");
+    foot.className = "review-foot";
+    foot.innerHTML = "你的答案：<b>" + (a ? a : "未作答") + "</b>" +
+      "　正确答案：<b>" + KEY[i] + "</b>　原题：Chapter " + q.c;
+
+    card.appendChild(top);
+    card.appendChild(h);
+    card.appendChild(opts);
+    card.appendChild(foot);
+    list.appendChild(card);
+  });
+}
+
+function resetExam() {
+  clearInterval(timerId);
+  storageClear();
+  state = { answers: {}, current: 0, startedAt: null, submittedAt: null };
+  storageSet();
+  document.getElementById("resultView").classList.add("hidden");
+  document.getElementById("quizView").classList.remove("hidden");
+  reviewFilter = "wrong";
+  renderQuestion();
+  startTimer();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function init() {
+  loadState();
+  buildPalette();
+  if (state.submittedAt) {
+    showResults();
+  } else {
+    renderQuestion();
+    startTimer();
+  }
+
+  document.getElementById("prevBtn").addEventListener("click", () => goTo(state.current - 1));
+  document.getElementById("nextBtn").addEventListener("click", () => {
+    if (state.current === QUESTIONS.length - 1) requestSubmit();
+    else goTo(state.current + 1);
+  });
+  document.getElementById("submitBtn").addEventListener("click", requestSubmit);
+  document.getElementById("cancelSubmit").addEventListener("click", closeConfirm);
+  document.getElementById("confirmSubmit").addEventListener("click", submitExam);
+  document.getElementById("confirmModal").addEventListener("click", (e) => {
+    if (e.target.id === "confirmModal") closeConfirm();
+  });
+  document.getElementById("redoBtn").addEventListener("click", resetExam);
+  document.getElementById("reviewTopBtn").addEventListener("click", () => {
+    document.getElementById("reviewSection").scrollIntoView({ behavior: "smooth", block: "start" });
+    setFilter(reviewDefaultFilter);
+  });
+  document.querySelectorAll(".filter-btn").forEach(b => {
+    b.addEventListener("click", () => setFilter(b.dataset.filter));
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (!document.getElementById("confirmModal").classList.contains("hidden")) {
+      if (e.key === "Escape") closeConfirm();
+      return;
+    }
+    if (!document.getElementById("resultView").classList.contains("hidden")) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key;
+    if (/^[a-dA-D]$/.test(k)) {
+      selectAnswer(k.toUpperCase());
+      e.preventDefault();
+    } else if (/^[1-4]$/.test(k)) {
+      selectAnswer(LETTERS[Number(k) - 1]);
+      e.preventDefault();
+    } else if (k === "ArrowLeft") {
+      if (state.current > 0) goTo(state.current - 1);
+      e.preventDefault();
+    } else if (k === "ArrowRight" || k === "Enter") {
+      if (state.current < QUESTIONS.length - 1) goTo(state.current + 1);
+      else requestSubmit();
+      e.preventDefault();
+    } else if (k === "Escape") {
+      closeConfirm();
+    }
+  });
+}
+
+init();
+</script>
+</body>
+</html>
